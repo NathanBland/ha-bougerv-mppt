@@ -1,8 +1,8 @@
 """Sensor entities.
 
 Energy counters use device_class ENERGY + state_class TOTAL_INCREASING so they can be
-added to the Energy dashboard. Today's counters reset at midnight, which
-TOTAL_INCREASING handles. See README "Energy dashboard".
+added to the Energy dashboard. Today's counters reset when the controller's day starts
+(at dawn: it has no clock), which TOTAL_INCREASING handles. See README "Energy dashboard".
 """
 
 from __future__ import annotations

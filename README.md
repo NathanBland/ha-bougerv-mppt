@@ -30,7 +30,36 @@ The device page shows the model and firmware read from the controller.
 Nothing is written to the controller. The app's write commands (load on/off, settings,
 factory reset) are documented but not implemented.
 
+## Use cases
+
+- Watch an off-grid, van, RV or cabin solar system from Home Assistant without the phone
+  app: battery state of charge and voltage, solar input and charge stage at a glance.
+- Track daily and lifetime solar harvest in the
+  [Energy dashboard](#energy-dashboard).
+- Get notified when the battery runs low, when the controller reports a fault, or when
+  the panels stop charging during the day.
+- Switch other loads (through other integrations) based on battery state, for example a
+  fridge or heater only when there's surplus solar.
+
+## Supported devices
+
+| Device | Status |
+|---|---|
+| BougeRV 40A MPPT controllers that use the **ChargePro+ 2.0** app, single-battery layout | Supported. Tested on an MS-4840N, firmware 1.01 |
+| Other controllers that use the ChargePro+ 2.0 app and report the single-battery layout | Expected to work (same protocol); untested |
+| ChargePro controllers that report the **dual-battery** or **DC-DC** layout | Not supported yet. Setup says "unsupported model"; see [Adding models](#adding-models) |
+| BougeRV controllers that use a different app | Not supported |
+
 ## Install
+
+**Prerequisites**
+
+- Home Assistant 2024.11 or later, with the Bluetooth integration set up.
+- A Bluetooth adapter within range of the controller, or an ESPHome Bluetooth proxy with
+  `bluetooth_proxy: active: true` (a passive proxy can see the controller but can't connect).
+- On Home Assistant before 2025.10, a proxy running ESPHome 2025.9.x or earlier. Newer
+  ESPHome firmware can't finish connecting to those Home Assistant versions; see
+  [Troubleshooting](#troubleshooting).
 
 ### HACS (custom repository)
 
@@ -44,29 +73,175 @@ Copy `custom_components/bougerv_mppt` into `<config>/custom_components/` and res
 ## Set up
 
 Close the ChargePro app first: the controller accepts only one Bluetooth connection, and
-Home Assistant keeps its connection open while it polls (every 10 s).
+stops advertising while a phone is connected.
 
 - **Discovery:** controllers advertise the name `ChargePro`, and Home Assistant offers
-  those, plus devices that advertise the `FFE0` service. That's a
-  generic BLE serial service also used by other gadgets, so setup connects and reads the
-  controller's device info before adding it. Devices that don't answer like a ChargePro
-  controller are dropped.
+  those, plus devices that advertise the `FFE0` service. That's a generic BLE serial
+  service also used by other gadgets, so setup connects and reads the controller's device
+  info before adding it. Devices that don't answer like a ChargePro controller are
+  dropped.
 - **Manual:** *Settings → Devices & services → Add integration → BougeRV MPPT* lists every
-  connectable Bluetooth device nearby (likely controllers marked ★ and listed first), or lets you type an address.
+  connectable Bluetooth device nearby (likely controllers marked ★ and listed first), or
+  lets you type an address. The address form also shows how many Bluetooth adapters and
+  devices Home Assistant hears right now.
 
-Dual-battery ChargePro controllers use a different register layout and are rejected with
-"unsupported model" for now (see [Adding models](#adding-models)). For testing, the manual
-address step has a **Force single-battery layout** option that reads them with the
-single-battery layout anyway.
+Setup fields:
 
-### Troubleshooting tools
+| Field | Where | Meaning |
+|---|---|---|
+| Device | Device list | The controller to add. Pick *Enter an address manually* if it isn't listed |
+| Bluetooth address | Manual step | The controller's address, as shown by your adapter, ESPHome proxy logs or *Settings → Bluetooth → Advertisement monitor* |
+| Force single-battery layout | Manual step, Reconfigure | Testing only: read a controller that reports the dual-battery layout with the single-battery layout. Leave it off unless setup said "unsupported model" |
 
-- **Diagnostics** (device page → ⋮ → Download diagnostics): the advertisement, device info,
-  a fresh read of every documented read-only register block, and the last ~15 minutes of
-  raw polls.
-- **`bougerv_mppt.read_registers` action** (Developer tools → Actions, tick *Return
-  response*): reads any holding registers with Modbus function 0x03. Nothing is ever
-  written to the controller.
+There is no options flow. To change **Force single-battery layout** later, open the entry
+and choose **Reconfigure**; the controller is contacted again before the change is saved.
+
+## How data updates
+
+The integration keeps one Bluetooth connection open and polls the controller every
+**10 seconds**. Each poll reads three register blocks (real-time values, today's
+counters, load state), which takes well under a second. The ChargePro app polls about
+every 5 seconds, so this is gentler on the link.
+
+If a poll fails, the connection is dropped and the next poll reconnects. While the
+controller can't be reached, its entities show as *unavailable*, and the log notes once
+when it goes away and once when it's back.
+
+"Today" values come from the controller's own counters, which reset when the controller's
+day starts. The controller has no clock: it starts a new day at **dawn**, when the panel
+voltage rises, not at midnight. For midnight-based daily totals, add a
+[Utility Meter](https://www.home-assistant.io/integrations/utility_meter/) helper with a
+daily cycle on **Total energy charged**.
+
+## Actions
+
+### `bougerv_mppt.read_registers`
+
+Reads holding registers from the controller (Modbus function 0x03, read-only) and returns
+them. It's for checking the protocol on real hardware; normal use doesn't need it.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `config_entry_id` | Yes | The controller to read from |
+| `address` | Yes | First register, as a decimal number (0x0101 = 257) |
+| `count` | No (default 1) | Number of registers, 1 to 64 |
+
+Run it from *Developer tools → Actions* with *Return response* ticked. The response maps
+each register (`0x0101`, …) to its hex and decimal value.
+
+## Examples
+
+Notify when the battery is low:
+
+```yaml
+automation:
+  - alias: "Solar battery low"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.chargepro_mppt_battery_state_of_charge
+        below: 30
+    actions:
+      - action: notify.notify
+        data:
+          message: "Solar battery at {{ states('sensor.chargepro_mppt_battery_state_of_charge') }}%"
+```
+
+Notify when the controller reports a fault:
+
+```yaml
+automation:
+  - alias: "Charge controller fault"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.chargepro_mppt_fault
+        to: "on"
+    actions:
+      - action: notify.notify
+        data:
+          message: "Charge controller fault: {{ states('sensor.chargepro_mppt_faults') }}"
+```
+
+Warn when it's midday and nothing is charging (panels covered or disconnected):
+
+```yaml
+automation:
+  - alias: "No solar charging at midday"
+    triggers:
+      - trigger: time
+        at: "13:00:00"
+    conditions:
+      - condition: state
+        entity_id: sensor.chargepro_mppt_charge_stage
+        state: "off"
+    actions:
+      - action: notify.notify
+        data:
+          message: "The solar controller isn't charging."
+```
+
+Entity IDs depend on the name you gave the device; check yours on the device page.
+
+## Known limitations
+
+- **Read-only.** The load output, charge settings and timers can be read but not changed.
+  The app's write commands are documented in the protocol notes but not implemented.
+- **One connection at a time.** While Home Assistant is connected, the ChargePro app can't
+  connect, and the other way round. Disable the config entry to use the app.
+- **Dual-battery and DC-DC layouts** aren't decoded yet.
+- **"Today" counters roll over at dawn**, not midnight (see
+  [How data updates](#how-data-updates)).
+- **Temperatures below 0 °C** haven't been checked on hardware; they may read wrong.
+- **Lifetime totals:** which register is "charged" and which is "discharged" was inferred
+  from the app. If they look swapped, please open an issue.
+- The connection stays open, so it uses one of an ESPHome proxy's connection slots (about
+  three in total, shared with other Bluetooth integrations) all the time.
+
+## Troubleshooting
+
+**Home Assistant can't see the controller**
+
+1. Force-quit the ChargePro app (or turn the phone's Bluetooth off). The controller stops
+   advertising while a phone is connected.
+2. Don't pair the controller from the phone's or the host's Bluetooth settings. It never
+   pairs (system pairing fails with an invalid-PIN error), and Home Assistant doesn't
+   pair either.
+3. Open the manual address form and read the Bluetooth line. **0 connectable adapters**
+   means Home Assistant has no adapter or active proxy at all; fix that first.
+4. Check *Settings → Bluetooth → Advertisement monitor* for `ChargePro`. If it's listed
+   but only through a passive scanner, Home Assistant raises a repair issue: enable
+   `bluetooth_proxy: active: true` on the proxy, or add a local adapter.
+
+**The ESPHome proxy keeps disconnecting**
+
+If the Home Assistant log shows `Timeout waiting for HelloResponse, ConnectResponse after
+30.0s` every 30 seconds, the proxy's firmware is newer than your Home Assistant can talk
+to: Home Assistant before 2025.10 can't log in to ESPHome 2025.10 or later unless the
+device has an API password. The web installer always ships the newest firmware. Upgrade
+Home Assistant, or build the proxy with ESPHome 2025.9.x (`pip install esphome==2025.9.3`,
+then `esphome run`) and hold firmware updates until Home Assistant is upgraded.
+
+**Entities are unavailable**
+
+The controller is out of range, the app is connected, or the proxy is down. Move the
+proxy closer (signal better than about −85 dBm), close the app, and check the proxy is
+online. Entities come back on their own once a poll succeeds.
+
+**"Unsupported model"**
+
+The controller reports the dual-battery or DC-DC layout. A repair issue explains how to
+reconfigure the entry with **Force single-battery layout** to test it anyway. Please open
+an issue with a diagnostics download so the layout can be added.
+
+**Values look wrong**
+
+Compare with the ChargePro app's home and history screens. If a value is off by 10× or
+100×, note the entity and both values, and open an issue.
+
+**Reporting a problem**
+
+- **Diagnostics** (device page → ⋮ → Download diagnostics): the advertisement, device
+  info, a fresh read of every documented read-only register block, and the last ~15
+  minutes of raw polls. The Bluetooth addresses are redacted.
 - **Debug logging** shows every frame sent and received:
 
   ```yaml
@@ -74,6 +249,8 @@ single-battery layout anyway.
     logs:
       custom_components.bougerv_mppt: debug
   ```
+
+- [docs/HARDWARE_TEST.md](docs/HARDWARE_TEST.md) has a fuller checklist.
 
 ## Energy dashboard
 
@@ -92,7 +269,7 @@ A suggested mapping for an off-grid 12 V system:
 Notes:
 
 - Use the **lifetime** totals in the dashboard, not the "today" counters. Both work as
-  `total_increasing` (a reset to 0 at midnight is fine), but adding both double-counts.
+  `total_increasing` (the daily reset to 0 is fine), but adding both double-counts.
 - Charged energy is measured at the battery side, so it is slightly lower than the panel's
   raw output.
 - Discharged energy covers only the controller's own load terminals. Loads wired straight
@@ -100,6 +277,16 @@ Notes:
 - Which lifetime register is "charged" and which is "discharged" was inferred from the app
   and still needs confirming on hardware. If the numbers look swapped, please open an
   issue.
+
+## Removing the integration
+
+1. *Settings → Devices & services → BougeRV MPPT*, open the controller's entry, ⋮ →
+   **Delete**. Its device, entities and any repair issues are removed.
+2. To remove the code too: HACS → BougeRV MPPT (ChargePro) → ⋮ → **Remove**, or delete
+   `<config>/custom_components/bougerv_mppt` for a manual install. Restart Home Assistant.
+3. Remove the `custom_components.bougerv_mppt` logger line if you added one.
+
+Nothing is stored on the controller, so there's nothing to undo there.
 
 ## Command-line tool
 
@@ -148,8 +335,13 @@ Tests that run inside a real Home Assistant core (config flow, setup, entity sta
 ```bash
 uv venv --python 3.13 .venv-ha
 uv pip install --python .venv-ha/bin/python pytest-homeassistant-custom-component -e .
-.venv-ha/bin/pytest tests_ha
+uv pip install --python .venv-ha/bin/python mypy
+.venv-ha/bin/pytest tests_ha tests --cov=custom_components/bougerv_mppt --cov-fail-under=100
+.venv-ha/bin/mypy                   # --strict, configured in pyproject.toml
 ```
+
+[quality_scale.yaml](custom_components/bougerv_mppt/quality_scale.yaml) tracks the
+[Integration Quality Scale](https://www.home-assistant.io/docs/quality_scale/) rules.
 
 ## Disclaimer
 
