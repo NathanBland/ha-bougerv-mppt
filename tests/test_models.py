@@ -157,3 +157,12 @@ def test_profile_build_merges_blocks() -> None:
 def test_profile_build_tolerates_missing_block() -> None:
     data = SINGLE_BATTERY.build({"live": LIVE})
     assert data.today_charge_energy is None
+
+
+@pytest.mark.parametrize(
+    ("parser", "size"),
+    [(parse_device_info, 14), (parse_single_live, 18), (parse_today, 4)],
+)
+def test_short_blocks_are_rejected(parser, size: int) -> None:
+    with pytest.raises(ValueError):
+        parser([0] * size)

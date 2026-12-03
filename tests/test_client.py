@@ -113,3 +113,52 @@ async def test_missing_characteristic() -> None:
     client = ChargeProClient(fake)  # type: ignore[arg-type]
     with pytest.raises(ModbusError):
         await client.start()
+
+
+async def test_forced_single_layout_on_dual_device() -> None:
+    fake = FakeBleakClient(_registers(layout=1))
+    client = ChargeProClient(fake, timeout=0.5, sleep=_no_sleep)  # type: ignore[arg-type]
+    await client.start(force_single_layout=True)
+    assert client.profile is not None
+    assert client.profile.key == "single_battery"
+
+
+async def test_unsolicited_notification_is_ignored() -> None:
+    fake = FakeBleakClient(_registers())
+    client = ChargeProClient(fake, timeout=0.5, sleep=_no_sleep)  # type: ignore[arg-type]
+    client._on_notify(None, bytearray(b"\x01\x03"))  # nothing pending
+    assert (await client.start()).model == "MPPT-40A"
+
+
+async def test_garbage_notification_fails_the_read() -> None:
+    fake = FakeBleakClient(_registers())
+    client = ChargeProClient(fake, timeout=0.5, sleep=_no_sleep)  # type: ignore[arg-type]
+    await client.start()
+
+    async def write_garbage(_char, data: bytes, response: bool) -> None:
+        loop = asyncio.get_running_loop()
+        loop.call_soon(fake.callback, fake.char, bytearray(b"\x01\x03\xff" + b"\x00" * 300))
+
+    fake.write_gatt_char = write_garbage  # type: ignore[method-assign]
+    with pytest.raises(ModbusError):
+        await client.read_registers(0x0101, 1)
+
+
+async def test_poll_before_start() -> None:
+    client = ChargeProClient(FakeBleakClient(_registers()))  # type: ignore[arg-type]
+    with pytest.raises(RuntimeError):
+        await client.poll()
+
+
+async def test_stop_unsubscribes_and_tolerates_errors() -> None:
+    fake = FakeBleakClient(_registers())
+    client = ChargeProClient(fake, timeout=0.5, sleep=_no_sleep)  # type: ignore[arg-type]
+    await client.start()
+    await client.stop()
+    assert fake.callback is None
+
+    async def broken(_char) -> None:
+        raise RuntimeError("gone")
+
+    fake.stop_notify = broken  # type: ignore[method-assign]
+    await client.stop()  # logged, not raised

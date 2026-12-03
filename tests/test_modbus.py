@@ -107,3 +107,15 @@ def test_assembler_overflow_raises_and_resets() -> None:
 
 def test_u32_high_word_first() -> None:
     assert u32(0x0001, 0x0002) == 0x00010002
+
+
+def test_build_read_rejects_bad_address() -> None:
+    with pytest.raises(ValueError):
+        build_read(0x10000, 1)
+
+
+def test_parse_read_response_rejects_other_slave_and_function() -> None:
+    with pytest.raises(ModbusError, match="slave"):
+        parse_read_response(append_crc(bytes((0x02, 0x03, 0x02, 0, 1))), 1)
+    with pytest.raises(ModbusError, match="function"):
+        parse_read_response(append_crc(bytes((0x01, 0x04, 0x02, 0, 1))), 1)
