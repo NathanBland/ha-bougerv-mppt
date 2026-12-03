@@ -32,7 +32,9 @@ cloud, no account.
 | Lifetime | total energy charged, total energy discharged |
 | Diagnostics | raw registers 0x010A–0x010C (disabled by default; on hardware they mirror today's peak power and energy, so they add nothing) |
 
-The device page shows the model and firmware read from the controller.
+The device page shows the model and firmware read from the controller. It also offers
+automation triggers and conditions for charge-stage changes and individual faults (see
+[Automation triggers and conditions](#automation-triggers-and-conditions)).
 
 Nothing is written to the controller. The app's write commands (load on/off, settings,
 factory reset) are documented but not implemented.
@@ -136,7 +138,82 @@ them. It's for checking the protocol on real hardware; normal use doesn't need i
 Run it from *Developer tools → Actions* with *Return response* ticked. The response maps
 each register (`0x0101`, …) to its hex and decimal value.
 
+## Automation triggers and conditions
+
+When you build an automation from the device page (**Settings > Devices & services >
+BougeRV MPPT >** your controller **> Automations**), the controller offers these.
+
+**Added by this integration**, for what the built-in ones can't express:
+
+| Kind | Name in the editor | Options |
+|---|---|---|
+| Trigger | *Charge stage* changed | **From** and **To** a stage (Not charging, Starting, MPPT, Equalize, Boost, Float, Current limiting), and **For** a duration. Leave both stages empty to fire on any stage change. |
+| Trigger | *Faults*: a fault was raised | **Fault**: one fault, or empty for any. |
+| Trigger | *Faults*: a fault cleared | **Fault**: one fault, or empty for any. |
+| Condition | *Charge stage* is | **Stage** (required) and **For** a duration. |
+| Condition | *Faults*: a fault is active | **Fault**: one fault, or empty for any. |
+
+The faults you can pick are battery over-discharge, battery over-voltage, battery
+under-voltage warning, battery reverse polarity, load short circuit, load overload,
+controller over-temperature, ambient over-temperature, PV overload, PV short circuit,
+PV over-voltage and PV reverse polarity.
+
+How they behave:
+
+- **Losing the connection isn't an event.** A stage trigger doesn't fire when the sensor
+  goes unavailable or comes back. A fault trigger doesn't count unavailable as the fault
+  clearing, or the next reading as the fault being raised again.
+- **A fault already present when Home Assistant starts doesn't fire "raised"**: nothing
+  changed. Use the *a fault is active* condition, for example in an automation that runs
+  at startup, to catch it.
+- Fault triggers set `trigger.faults` to the list of faults that were raised or cleared,
+  so a message can name them.
+
+**Built into Home Assistant** for the other entities, so this integration doesn't repeat
+them: thresholds (above/below) on battery level, voltages, currents, power, temperatures
+and energy; and on/off for the *Fault* and *Load output* binary sensors. They're in the
+same device-page list.
+
 ## Examples
+
+Notify when a specific fault appears, naming it (built in the editor as above; the IDs
+come from your device):
+
+```yaml
+automation:
+  - alias: "PV wired backwards"
+    triggers:
+      - trigger: device
+        domain: bougerv_mppt
+        device_id: YOUR_DEVICE_ID
+        entity_id: YOUR_FAULTS_ENTITY_ID
+        type: fault_raised
+        fault: pv_reverse_polarity
+    actions:
+      - action: notify.notify
+        data:
+          message: "Charge controller fault: {{ trigger.faults | join(', ') }}"
+```
+
+Notify when the battery is full, after the controller has been in Float for 10 minutes:
+
+```yaml
+automation:
+  - alias: "Solar battery full"
+    triggers:
+      - trigger: device
+        domain: bougerv_mppt
+        device_id: YOUR_DEVICE_ID
+        entity_id: YOUR_CHARGE_STAGE_ENTITY_ID
+        type: charge_stage_changed
+        to: float
+        for:
+          minutes: 10
+    actions:
+      - action: notify.notify
+        data:
+          message: "The solar battery is full."
+```
 
 Notify when the battery is low:
 

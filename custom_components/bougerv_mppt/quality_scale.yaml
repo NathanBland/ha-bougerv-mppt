@@ -21,14 +21,18 @@ rules:
     status: done
     comment: README "Actions" describes read_registers and each field.
   docs-conditions:
-    status: exempt
-    comment: The integration provides no conditions (rule exception - none provided).
+    status: done
+    comment: >-
+      README "Automation triggers and conditions": charge stage is, a fault is active, and
+      which built-in conditions cover the other entities.
   docs-high-level-description: done
   docs-installation-instructions: done
   docs-removal-instructions: done
   docs-triggers:
-    status: exempt
-    comment: The integration provides no triggers (rule exception - none provided).
+    status: done
+    comment: >-
+      README "Automation triggers and conditions": charge stage changed, fault raised and
+      cleared, how they treat unavailable, and the built-in triggers.
   entity-event-setup:
     status: exempt
     comment: >-
