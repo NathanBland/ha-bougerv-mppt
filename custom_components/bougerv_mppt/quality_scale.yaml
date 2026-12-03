@@ -1,0 +1,140 @@
+# Self-assessment against the Home Assistant Integration Quality Scale.
+# Custom integrations are not graded by the HA project; this file tracks our own target.
+# Current tier reached: none (Bronze has 3 open rules). See the `todo` entries.
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling:
+    status: done
+    comment: Polls every 10 s over one persistent BLE connection; the vendor app polls faster.
+  brands:
+    status: todo
+    comment: No brand/ folder with icon.png and logo.png yet.
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage:
+    status: todo
+    comment: >-
+      config_flow.py is at 91%. Untested: the not_connectable and unknown errors, an error on
+      bluetooth_confirm, and the empty-device-list path.
+  dependency-transparency: done
+  docs-actions:
+    status: done
+    comment: README "Troubleshooting tools" and docs/HARDWARE_TEST.md describe read_registers.
+  docs-conditions:
+    status: exempt
+    comment: The integration provides no device conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions:
+    status: todo
+    comment: README has no removal section.
+  docs-triggers:
+    status: exempt
+    comment: The integration provides no device triggers.
+  entity-event-setup:
+    status: exempt
+    comment: >-
+      Entities subscribe to no events of their own; they only get coordinator updates through
+      CoordinatorEntity.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters:
+    status: exempt
+    comment: There is no options flow, so there are no configuration parameters.
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable:
+    status: done
+    comment: DataUpdateCoordinator logs once when updates start failing and once on recovery.
+  parallel-updates:
+    status: todo
+    comment: sensor.py and binary_sensor.py don't set PARALLEL_UPDATES (should be 0).
+  reauthentication-flow:
+    status: exempt
+    comment: The controller needs no credentials; the BLE link has no pairing, PIN or login.
+  test-coverage:
+    status: todo
+    comment: >-
+      Below 95% in coordinator (83%), services (85%), core/client (86%), diagnostics (89%),
+      config_flow (91%) and __init__ (92%).
+
+  # Gold
+  devices: done
+  diagnostics:
+    status: done
+    comment: >-
+      Redacts nothing; it holds the Bluetooth address and readings only, and never reads the
+      settings-password block.
+  discovery:
+    status: done
+    comment: Bluetooth matchers on the ChargePro local name and the FFE0 service UUID.
+  discovery-update-info:
+    status: exempt
+    comment: >-
+      The Bluetooth address is both the unique ID and the only connection data, and the
+      bluetooth integration resolves the current adapter or proxy on every connect, so
+      discovery has nothing to update.
+  docs-data-update: done
+  docs-examples:
+    status: todo
+    comment: No automation examples in the README.
+  docs-known-limitations:
+    status: todo
+    comment: >-
+      Limits are scattered (read-only, one connection at a time, dawn-based day counters,
+      dual-battery layout unsupported); they need one section.
+  docs-supported-devices:
+    status: todo
+    comment: README names the tested MS-4840N in the status note but has no supported/unsupported list.
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases:
+    status: todo
+    comment: No use-cases section.
+  dynamic-devices:
+    status: exempt
+    comment: Each config entry is one controller; no devices can appear after setup.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations:
+    status: todo
+    comment: >-
+      ServiceValidationError, HomeAssistantError, ConfigEntryError and UpdateFailed messages
+      are hard-coded English.
+  icon-translations:
+    status: todo
+    comment: No icons.json (charge stage, load mode, faults and running days have no icons).
+  reconfiguration-flow:
+    status: todo
+    comment: The force-single-layout flag can only be changed by removing and re-adding the entry.
+  repair-issues:
+    status: todo
+    comment: >-
+      Candidates: the device is heard only by a passive scanner, and the dual-battery layout
+      is unsupported. Both are only logged or shown as errors today.
+  stale-devices:
+    status: exempt
+    comment: One device per config entry; removing the entry removes its device.
+
+  # Platinum
+  async-dependency:
+    status: done
+    comment: The in-repo core library is asyncio-based on bleak.
+  inject-websession:
+    status: exempt
+    comment: The integration makes no HTTP calls; it only talks over Bluetooth LE.
+  strict-typing:
+    status: todo
+    comment: No mypy --strict in CI and no py.typed for the core package.
