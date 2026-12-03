@@ -188,5 +188,52 @@
       "title": "{name} uses an unsupported layout",
       "description": "{name} ({address}) reports the dual-battery or DC-DC register layout, which the integration can't decode yet.\n\nTo try it anyway, open the integration entry, choose **Reconfigure** and tick **Force single-battery layout**, then compare the values with the ChargePro app. Please open an issue with a diagnostics download so the layout can be added."
     }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "charge_stage_changed": "{entity_name} changed",
+      "fault_raised": "{entity_name}: a fault was raised",
+      "fault_cleared": "{entity_name}: a fault cleared"
+    },
+    "condition_type": {
+      "charge_stage_is": "{entity_name} is",
+      "fault_active": "{entity_name}: a fault is active"
+    },
+    "extra_fields": {
+      "fault": "Fault (leave empty for any)",
+      "for": "For",
+      "from": "From",
+      "stage": "Stage",
+      "to": "To"
+    }
+  },
+  "selector": {
+    "charge_stage": {
+      "options": {
+        "off": "Not charging",
+        "starting": "Starting",
+        "mppt": "MPPT",
+        "equalize": "Equalize",
+        "boost": "Boost",
+        "float": "Float",
+        "current_limiting": "Current limiting"
+      }
+    },
+    "fault": {
+      "options": {
+        "battery_over_discharge": "Battery over-discharge",
+        "battery_over_voltage": "Battery over-voltage",
+        "battery_under_voltage_warning": "Battery under-voltage warning",
+        "load_short_circuit": "Load short circuit",
+        "load_overload": "Load overload",
+        "controller_over_temperature": "Controller over-temperature",
+        "ambient_over_temperature": "Ambient over-temperature",
+        "pv_overload": "PV overload",
+        "pv_short_circuit": "PV short circuit",
+        "pv_over_voltage": "PV over-voltage",
+        "pv_reverse_polarity": "PV reverse polarity",
+        "battery_reverse_polarity": "Battery reverse polarity"
+      }
+    }
   }
 }
