@@ -42,3 +42,10 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+packages = ["custom_components.bougerv_mppt"]
+explicit_package_bases = true
+warn_unreachable = true

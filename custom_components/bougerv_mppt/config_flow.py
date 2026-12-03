@@ -11,11 +11,12 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-from bleak import BleakError
+from bleak.exc import BleakError
 from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS
+from homeassistant.core import HomeAssistant
 
 from .const import CONF_FORCE_SINGLE_LAYOUT, DOMAIN, SERVICE_UUID
 from .coordinator import async_open_client
@@ -32,14 +33,16 @@ def _looks_like_chargepro(info: BluetoothServiceInfoBleak) -> bool:
     return SERVICE_UUID in info.service_uuids or (info.name or "").startswith("ChargePro")
 
 
-def _bluetooth_status(hass) -> dict[str, str]:
+def _bluetooth_status(hass: HomeAssistant) -> dict[str, str]:
     """What Home Assistant hears right now, shown on the manual form to explain errors."""
     try:
         return {
             "connectable_scanners": str(bluetooth.async_scanner_count(hass, connectable=True)),
             "all_scanners": str(bluetooth.async_scanner_count(hass, connectable=False)),
-            "connectable_devices": str(len(bluetooth.async_discovered_service_info(hass, True))),
-            "all_devices": str(len(bluetooth.async_discovered_service_info(hass, False))),
+            "connectable_devices": str(
+                len(list(bluetooth.async_discovered_service_info(hass, True)))
+            ),
+            "all_devices": str(len(list(bluetooth.async_discovered_service_info(hass, False)))),
         }
     except Exception:  # never let the status line break the form
         _LOGGER.debug("Could not read Bluetooth status", exc_info=True)

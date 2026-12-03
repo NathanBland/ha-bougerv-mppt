@@ -7,7 +7,7 @@ Read-only: only Modbus function 0x03 is sent. Use it from Developer tools → Ac
 from __future__ import annotations
 
 import voluptuous as vol
-from bleak import BleakError
+from bleak.exc import BleakError
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError

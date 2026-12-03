@@ -33,7 +33,8 @@ jobs:
           python-version: "3.13"
       - run: >-
           pip install "pytest-homeassistant-custom-component==0.13.316"
-          aiousbwatcher pyserial bleak-retry-connector
+          aiousbwatcher pyserial bleak-retry-connector mypy==2.4.1
+      - run: mypy
       # Both suites, so coverage counts the core library too. Every module must stay at 100%.
       - run: >-
           pytest tests_ha tests -q -p no:cacheprovider
