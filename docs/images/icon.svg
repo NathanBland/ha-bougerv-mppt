@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+  <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#1B3A5C"/><stop offset="1" stop-color="#0B1A2E"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="128" cy="86" r="96" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFC233" stop-opacity="0.35"/>
+    <stop offset="1" stop-color="#FFC233" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="cell" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3FA9F5"/><stop offset="1" stop-color="#1D6FD1"/>
+  </linearGradient>
+</defs>
+<rect x="0" y="0" width="256" height="256" rx="58" fill="url(#tile)"/>
+<rect x="1.5" y="1.5" width="253" height="253" rx="56.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="3"/>
+<circle cx="128" cy="86" r="96" fill="url(#glow)"/>
+<path d="M128.00 38.00L128.00 22.00M156.28 49.72L167.60 38.40M168.00 78.00L184.00 78.00M156.28 106.28L167.60 117.60M99.72 106.28L88.40 117.60M88.00 78.00L72.00 78.00M99.72 49.72L88.40 38.40" stroke="#FFC233" stroke-width="11" stroke-linecap="round"/>
+<circle cx="128" cy="78" r="27" fill="#FFC233"/>
+<path d="M65 137L191 137L220 221L36 221Z" fill="#E8EEF5" stroke="#E8EEF5" stroke-width="4" stroke-linejoin="round"/>
+<path d="M71.47 144.24L96.60 144.24L92.56 164.42L63.38 164.42ZM100.78 144.24L125.91 144.24L125.91 164.42L96.73 164.42ZM130.09 144.24L155.22 144.24L159.27 164.42L130.09 164.42ZM159.40 144.24L184.53 144.24L192.62 164.42L163.44 164.42ZM62.44 168.91L91.62 168.91L87.58 189.09L54.36 189.09ZM96.42 168.91L125.60 168.91L125.60 189.09L92.38 189.09ZM130.40 168.91L159.58 168.91L163.62 189.09L130.40 189.09ZM164.38 168.91L193.56 168.91L201.64 189.09L168.42 189.09ZM53.42 193.58L86.64 193.58L82.60 213.76L45.33 213.76ZM92.07 193.58L125.29 193.58L125.29 213.76L88.02 213.76ZM130.71 193.58L163.93 193.58L167.98 213.76L130.71 213.76ZM169.36 193.58L202.58 193.58L210.67 213.76L173.40 213.76Z" fill="url(#cell)"/>
+<path d="M200 118L170 168H190L180 210L216 156H195L210 118Z" fill="#FFC233" stroke="#0B1A2E" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/>
+</svg>

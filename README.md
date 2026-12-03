@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/dark_logo.svg">
+    <img src="docs/images/logo.svg" alt="ChargePro MPPT" height="96">
+  </picture>
+</p>
+
 # BougeRV MPPT (ChargePro) for Home Assistant
 
 Read-only Home Assistant integration for BougeRV MPPT solar charge controllers that use
@@ -340,8 +347,11 @@ uv pip install --python .venv-ha/bin/python mypy
 .venv-ha/bin/mypy                   # --strict, configured in pyproject.toml
 ```
 
-[quality_scale.yaml](custom_components/bougerv_mppt/quality_scale.yaml) tracks the
-[Integration Quality Scale](https://www.home-assistant.io/docs/quality_scale/) rules.
+The integration meets every
+[Integration Quality Scale](https://www.home-assistant.io/docs/quality_scale/) rule up to
+Platinum (self-assessed; the HA project grades only core integrations). See
+[quality_scale.yaml](custom_components/bougerv_mppt/quality_scale.yaml) for each rule and
+the reasons for the exemptions.
 
 ## Disclaimer
 

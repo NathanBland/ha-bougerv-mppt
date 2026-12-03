@@ -1,6 +1,6 @@
 # Self-assessment against the Home Assistant Integration Quality Scale.
 # Custom integrations are not graded by the HA project; this file tracks our own target.
-# Every rule is done or exempt (Platinum), except `brands` until the logo is committed.
+# Every rule is done or exempt: Platinum (self-assessed).
 # Exemptions cite the Exceptions section of each rule page (read December 2026).
 rules:
   # Bronze
@@ -9,8 +9,8 @@ rules:
     status: done
     comment: Polls every 10 s over one persistent BLE connection; the vendor app polls faster.
   brands:
-    status: todo
-    comment: Original icon and logo drafted (docs/images, brand/); awaiting approval.
+    status: done
+    comment: Original icon and logo in brand/ (SVG sources in docs/images), not BougeRV's.
   common-modules: done
   config-flow: done
   config-flow-test-coverage:
