@@ -17,6 +17,9 @@ from .coordinator import BougeRVConfigEntry, BougeRVCoordinator
 from .core.models import ControllerData
 from .entity import BougeRVEntity
 
+# Coordinator-based: updates are centralized, so no per-entity update limit is needed.
+PARALLEL_UPDATES = 0
+
 
 @dataclass(frozen=True, kw_only=True)
 class BougeRVBinaryDescription(BinarySensorEntityDescription):
