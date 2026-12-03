@@ -21,9 +21,10 @@ PLATFORMS = ["sensor", "binary_sensor"]
 try:
     from homeassistant.helpers import config_validation as cv
 except ImportError:  # pragma: no cover - core/CLI used without Home Assistant installed
-    CONFIG_SCHEMA = None
-else:
-    CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+    cv = None  # type: ignore[assignment]
+
+# Top-level assignment so hassfest sees it; None when Home Assistant isn't installed.
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN) if cv is not None else None
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
