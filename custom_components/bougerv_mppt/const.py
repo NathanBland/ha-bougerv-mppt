@@ -20,6 +20,10 @@ POLL_HISTORY = 90
 
 SERVICE_READ_REGISTERS = "read_registers"
 
+# Repair issue keys (also their translation keys); the entry ID is appended.
+ISSUE_PASSIVE_ONLY = "passive_only"
+ISSUE_UNSUPPORTED_LAYOUT = "unsupported_layout"
+
 # Extra read-only blocks fetched when diagnostics are downloaded (doc §4-§9). The
 # password block 0x0310 is deliberately not read.
 DIAGNOSTIC_BLOCKS: tuple[tuple[str, int, int], ...] = (

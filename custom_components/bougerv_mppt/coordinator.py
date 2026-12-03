@@ -17,9 +17,18 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import CONF_FORCE_SINGLE_LAYOUT, CONNECT_TIMEOUT, POLL_HISTORY, UPDATE_INTERVAL
+from .const import (
+    CONF_FORCE_SINGLE_LAYOUT,
+    CONNECT_TIMEOUT,
+    DOMAIN,
+    ISSUE_PASSIVE_ONLY,
+    ISSUE_UNSUPPORTED_LAYOUT,
+    POLL_HISTORY,
+    UPDATE_INTERVAL,
+)
 from .core.client import ChargeProClient
 from .core.modbus import ModbusError
 from .core.models import ControllerData, DeviceInfo, UnsupportedDevice
@@ -96,16 +105,23 @@ class BougeRVCoordinator(DataUpdateCoordinator[ControllerData]):
             return self._client
         ble_device = bluetooth.async_ble_device_from_address(self.hass, self.address, True)
         if ble_device is None:
-            heard = bluetooth.async_ble_device_from_address(self.hass, self.address, False)
+            if bluetooth.async_ble_device_from_address(self.hass, self.address, False):
+                self._set_issue(ISSUE_PASSIVE_ONLY, True)
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="passive_only",
+                    translation_placeholders={"address": self.address},
+                )
             raise UpdateFailed(
-                f"{self.address} is heard only by a passive scanner; an active proxy is needed"
-                if heard
-                else f"{self.address} is not advertising to any connectable Bluetooth adapter"
-                " (is the ChargePro app still connected?)"
+                translation_domain=DOMAIN,
+                translation_key="not_advertising",
+                translation_placeholders={"address": self.address},
             )
+        self._set_issue(ISSUE_PASSIVE_ONLY, False)
         self._bleak_client, self._client = await async_open_client(
             self.hass, ble_device, self.address, force_single_layout=self.force_single_layout
         )
+        self._set_issue(ISSUE_UNSUPPORTED_LAYOUT, False)
         self.connects += 1
         self.device_info = self._client.device_info
         return self._client
@@ -117,13 +133,20 @@ class BougeRVCoordinator(DataUpdateCoordinator[ControllerData]):
                 data, self.raw_registers = await client.poll()
             except UnsupportedDevice as err:
                 await self._disconnect()
+                self._set_issue(ISSUE_UNSUPPORTED_LAYOUT, True)
                 raise ConfigEntryError(
-                    f"{err}. Re-add the device with 'Force single-battery layout' to test anyway."
+                    translation_domain=DOMAIN,
+                    translation_key="unsupported_layout",
+                    translation_placeholders={"error": str(err)},
                 ) from err
             except (BleakError, TimeoutError, ModbusError) as err:
                 self.last_error = f"{type(err).__name__}: {err}"
                 await self._disconnect()
-                raise UpdateFailed(self.last_error) from err
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="read_failed",
+                    translation_placeholders={"error": self.last_error},
+                ) from err
         self.history.append(
             {
                 "time": round(time.time(), 1),
@@ -141,6 +164,22 @@ class BougeRVCoordinator(DataUpdateCoordinator[ControllerData]):
             except (BleakError, TimeoutError, ModbusError):
                 await self._disconnect()
                 raise
+
+    def _set_issue(self, key: str, active: bool) -> None:
+        """Raise or clear a repair issue for this controller."""
+        issue_id = f"{key}_{self.config_entry.entry_id}"
+        if not active:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key=key,
+            translation_placeholders={"name": self.config_entry.title, "address": self.address},
+        )
 
     async def _disconnect(self) -> None:
         bleak_client, self._bleak_client, self._client = self._bleak_client, None, None

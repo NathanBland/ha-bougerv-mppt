@@ -12,3 +12,4 @@ captures/*.log
 captures/*.zip
 
 .venv-ha/
+.coverage

@@ -22,6 +22,16 @@
         "data_description": {
           "force_single_layout": "Only for testing: use the single-battery register layout even if the controller reports the dual-battery layout."
         }
+      },
+      "reconfigure": {
+        "title": "Reconfigure {name}",
+        "description": "The controller is contacted again to check it answers with the chosen layout. Close the ChargePro app first.",
+        "data": {
+          "force_single_layout": "Force single-battery layout"
+        },
+        "data_description": {
+          "force_single_layout": "Only for testing: use the single-battery register layout even if the controller reports the dual-battery layout."
+        }
       }
     },
     "error": {
@@ -34,7 +44,8 @@
     },
     "abort": {
       "already_configured": "This controller is already configured.",
-      "not_chargepro": "This device did not answer like a ChargePro controller."
+      "not_chargepro": "This device did not answer like a ChargePro controller.",
+      "reconfigure_successful": "The controller was reconfigured."
     }
   },
   "entity": {
@@ -146,6 +157,36 @@
           "description": "Number of registers to read (1-64)."
         }
       }
+    }
+  },
+  "exceptions": {
+    "passive_only": {
+      "message": "{address} is heard only by a passive Bluetooth scanner. Home Assistant needs an active adapter or ESPHome proxy (`bluetooth_proxy: active: true`) to connect."
+    },
+    "not_advertising": {
+      "message": "{address} isn't advertising to any connectable Bluetooth adapter. Is the ChargePro app still connected to it?"
+    },
+    "unsupported_layout": {
+      "message": "{error}. Reconfigure the entry with 'Force single-battery layout' to test it anyway."
+    },
+    "read_failed": {
+      "message": "Reading the controller failed: {error}"
+    },
+    "entry_not_found": {
+      "message": "That isn't a BougeRV MPPT config entry."
+    },
+    "entry_not_loaded": {
+      "message": "That controller isn't loaded. Check it's connected, then try again."
+    }
+  },
+  "issues": {
+    "passive_only": {
+      "title": "{name} is heard only by a passive scanner",
+      "description": "Home Assistant hears {name} ({address}) only through a passive Bluetooth scanner, so it can't connect to read it.\n\nAdd a local Bluetooth adapter, or set `bluetooth_proxy: active: true` on an ESPHome proxy within range of the controller. This issue clears by itself once the controller connects."
+    },
+    "unsupported_layout": {
+      "title": "{name} uses an unsupported layout",
+      "description": "{name} ({address}) reports the dual-battery or DC-DC register layout, which the integration can't decode yet.\n\nTo try it anyway, open the integration entry, choose **Reconfigure** and tick **Force single-battery layout**, then compare the values with the ChargePro app. Please open an issue with a diagnostics download so the layout can be added."
     }
   }
 }

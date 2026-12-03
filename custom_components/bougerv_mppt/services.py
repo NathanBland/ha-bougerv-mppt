@@ -7,12 +7,15 @@ Read-only: only Modbus function 0x03 is sent. Use it from Developer tools → Ac
 from __future__ import annotations
 
 import voluptuous as vol
+from bleak import BleakError
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN, SERVICE_READ_REGISTERS
+from .core.modbus import ModbusError
+from .core.models import UnsupportedDevice
 
 ATTR_CONFIG_ENTRY = "config_entry_id"
 ATTR_ADDRESS = "address"
@@ -31,15 +34,23 @@ def async_register_services(hass: HomeAssistant) -> None:
     async def _read_registers(call: ServiceCall) -> ServiceResponse:
         entry = hass.config_entries.async_get_entry(call.data[ATTR_CONFIG_ENTRY])
         if entry is None or entry.domain != DOMAIN:
-            raise ServiceValidationError("Not a BougeRV MPPT config entry")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="entry_not_found"
+            )
         if entry.state is not ConfigEntryState.LOADED:
-            raise ServiceValidationError("The config entry is not loaded")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="entry_not_loaded"
+            )
         start = call.data[ATTR_ADDRESS]
         count = call.data[ATTR_COUNT]
         try:
             regs = await entry.runtime_data.coordinator.async_read_registers(start, count)
-        except Exception as err:
-            raise HomeAssistantError(f"Read failed: {type(err).__name__}: {err}") from err
+        except (BleakError, TimeoutError, ModbusError, UnsupportedDevice) as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="read_failed",
+                translation_placeholders={"error": f"{type(err).__name__}: {err}"},
+            ) from err
         return {
             "start": f"0x{start:04X}",
             "registers": {

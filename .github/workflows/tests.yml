@@ -34,4 +34,7 @@ jobs:
       - run: >-
           pip install "pytest-homeassistant-custom-component==0.13.316"
           aiousbwatcher pyserial bleak-retry-connector
-      - run: pytest tests_ha -q -p no:cacheprovider
+      # Both suites, so coverage counts the core library too. Every module must stay at 100%.
+      - run: >-
+          pytest tests_ha tests -q -p no:cacheprovider
+          --cov=custom_components/bougerv_mppt --cov-report=term-missing --cov-fail-under=100

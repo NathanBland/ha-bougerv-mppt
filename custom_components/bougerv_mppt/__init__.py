@@ -20,7 +20,7 @@ PLATFORMS = ["sensor", "binary_sensor"]
 
 try:
     from homeassistant.helpers import config_validation as cv
-except ImportError:  # core/CLI used without Home Assistant installed
+except ImportError:  # pragma: no cover - core/CLI used without Home Assistant installed
     CONFIG_SCHEMA = None
 else:
     CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -41,6 +41,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: BougeRVConfigEntry) -> b
     entry.runtime_data = BougeRVRuntimeData(coordinator=coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: BougeRVConfigEntry) -> None:
+    """Drop any repair issues left behind by a removed controller."""
+    from homeassistant.helpers import issue_registry as ir
+
+    from .const import ISSUE_PASSIVE_ONLY, ISSUE_UNSUPPORTED_LAYOUT
+
+    for key in (ISSUE_PASSIVE_ONLY, ISSUE_UNSUPPORTED_LAYOUT):
+        ir.async_delete_issue(hass, DOMAIN, f"{key}_{entry.entry_id}")
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: BougeRVConfigEntry) -> bool:

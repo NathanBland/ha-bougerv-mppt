@@ -1,0 +1,39 @@
+{
+  "entity": {
+    "sensor": {
+      "charge_stage": {
+        "default": "mdi:solar-power-variant",
+        "state": {
+          "off": "mdi:solar-power-variant-outline",
+          "starting": "mdi:timer-sand",
+          "mppt": "mdi:solar-power-variant",
+          "equalize": "mdi:scale-balance",
+          "boost": "mdi:battery-arrow-up",
+          "float": "mdi:battery-check",
+          "current_limiting": "mdi:speedometer-slow"
+        }
+      },
+      "load_mode": {
+        "default": "mdi:toggle-switch-outline",
+        "state": {
+          "manual": "mdi:hand-back-right",
+          "automatic": "mdi:auto-mode"
+        }
+      },
+      "faults": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "running_days": {
+        "default": "mdi:calendar-clock"
+      },
+      "raw_register": {
+        "default": "mdi:memory"
+      }
+    }
+  },
+  "services": {
+    "read_registers": {
+      "service": "mdi:database-search"
+    }
+  }
+}

@@ -171,3 +171,27 @@ class BougeRVConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
         )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change the layout override without removing the controller."""
+        entry = self._get_reconfigure_entry()
+        address: str = entry.data[CONF_ADDRESS]
+        current = bool(entry.data.get(CONF_FORCE_SINGLE_LAYOUT, False))
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            force = bool(user_input[CONF_FORCE_SINGLE_LAYOUT])
+            info, error = await self._probe(address, force)
+            if info is not None:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_FORCE_SINGLE_LAYOUT: force}
+                )
+            errors["base"] = error or "unknown"
+            current = force
+        return self.async_show_form(
+            step_id="reconfigure",
+            description_placeholders={"name": entry.title},
+            data_schema=vol.Schema({vol.Required(CONF_FORCE_SINGLE_LAYOUT, default=current): bool}),
+            errors=errors,
+        )
