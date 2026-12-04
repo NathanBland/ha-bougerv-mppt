@@ -12,9 +12,10 @@ the **ChargePro+ 2.0** app (built for the BougeRV 40A MPPT). It talks to the con
 directly over Bluetooth LE, through a local adapter or an ESPHome Bluetooth proxy. No
 cloud, no account.
 
-> **Status: v0.1.0b3 (beta).** The protocol was worked out by statically analysing
+> **Status: v0.1.0.** The protocol was worked out by statically analyzing
 > ChargePro+ 2.0 version 3.0.0, and has been checked on one controller (MS-4840N,
-> firmware 1.01) through an ESPHome Bluetooth proxy. See
+> firmware 1.01) through an ESPHome Bluetooth proxy. Other single-battery ChargePro
+> models should work; reports from them are welcome. See
 > [docs/protocol-chargepro-3.0.0.md](docs/protocol-chargepro-3.0.0.md) for the protocol
 > and the open questions that still need a real controller to answer, and
 > [docs/HARDWARE_TEST.md](docs/HARDWARE_TEST.md) for how to capture the data that answers
